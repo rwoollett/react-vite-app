@@ -1,20 +1,15 @@
 import React, { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Box, Button, Paper, Group, Badge, Stack } from '@mantine/core';
+import Dashboard from './dashboard/Dashboard';
 import useSignedInAuthorize from '../hooks/use-signedin-authenticate';
 import { useRefreshTokenMutation } from '../store/api/authenticatedUsersApi';
 import { selectAllTokenActions, useAppSelector } from '../store/reducers/store';
-import Greeting from '../components/Greeting';
-import { sayFarewell } from '../utility/functions';
-import { Button } from '@mantine/core';
 import { useWebSocket } from '../hooks/use-websocket-context';
-import Dashboard from './dashboard/Dashboard';
-
-import { Box, Paper, Group, Text, Badge, Stack } from '@mantine/core';
 import { useColorMap } from '../theme/colorMap';
 
 const UserPage: React.FC = () => {
-  const { isLoggedIn, email, expiry } = useSignedInAuthorize();
-  const { wsRefGateway: wsRef, gatewayWsId } = useWebSocket();
-  const [farewell, setFarewell] = useState("");
+  const { isLoggedIn, expiry } = useSignedInAuthorize();
+  const { wsRefGateway: wsRef } = useWebSocket();
   const [connected, setConnected] = useState(wsRef.current?.client !== undefined);
   const [received, setReceived] = useState<string[]>([]);
   const [refreshToken] = useRefreshTokenMutation();
@@ -24,21 +19,6 @@ const UserPage: React.FC = () => {
   const contents = useAppSelector(state => state.data.contents);
 
   const { surfaceBg, surfaceText } = useColorMap();
-
-  const handleSendMessage = () => {
-    if (wsRef.current && connected && gatewayWsId) {
-      wsRef.current?.send({
-        subject: "ws_user_Message",
-        payload: {
-          message: farewell,
-          wsId: gatewayWsId,
-        },
-      });
-
-    } else {
-      console.log('WebSocket is not connected');
-    }
-  };
 
   useEffect(() => {
     if (allActions.length === 0) return;
@@ -54,7 +34,6 @@ const UserPage: React.FC = () => {
 
   const onHandleGreet = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setFarewell(sayFarewell(contents[0]));
     await refreshToken().unwrap();
   };
 
@@ -65,33 +44,36 @@ const UserPage: React.FC = () => {
       {isLoggedIn && (
         <Paper
           shadow="sm"
-          radius="md"
-          p="md"
-          mb="lg"
+          radius="sm"
+          p="xs"
+          mb="xs"
           bg={surfaceBg}
           c={surfaceText}
         >
           <Group justify="space-between" align="center">
+            <Stack gap="md" align="flex-start">
+              {`Hello ${contents} `}
+              <form onSubmit={onHandleGreet}>
+                [<Button variant="subtle"
+                  color="gray"
+                  size="sm"
+                  p={2}
+                  type="submit">
+                  {expiry && new Date(expiry * 1000).toLocaleString()}
+                </Button>]
+              </form>
+            </Stack>
 
-            <Text size="sm">
-              Welcome, <b>{email}</b>!{" "}
-              {expiry && new Date(expiry * 1000).toLocaleString()}
-            </Text>
-
-            <Badge color={connected ? "green" : "red"} variant="filled">
-              {connected ? "Connected" : "Disconnected"}
-            </Badge>
-
-            <Button color="blue" type="button" onClick={handleSendMessage}>
-              Send
-            </Button>
-
-            <Badge color={received.length > 0 ? "yellow" : "blue"} variant="filled">
-              {received.length > 0
-                ? `Received ${received.length} notifications`
-                : "No new notifications"}
-            </Badge>
-
+            <Stack gap="md" align="flex-end">
+              <Badge color={connected ? "green" : "red"} variant="filled">
+                {connected ? "Connected" : "Disconnected"}
+              </Badge>
+              <Badge color={received.length > 0 ? "yellow" : "blue"} variant="filled">
+                {received.length > 0
+                  ? `Received ${received.length} token actions`
+                  : "No new token actions"}
+              </Badge>
+            </Stack>
           </Group>
         </Paper>
       )}
@@ -104,20 +86,9 @@ const UserPage: React.FC = () => {
         bg={surfaceBg}
         c={surfaceText}
       >
-        <form onSubmit={onHandleGreet}>
-          <Stack gap="md">
-
-            <Button color="blue" type="submit">Greet</Button>
-
-            {isLoggedIn && <Greeting name={`${contents}`} />}
-            <Text>{farewell}</Text>
-
-          </Stack>
-        </form>
-
-        <Box mt="lg">
-          <Dashboard />
-        </Box>
+        {/* <Box mt="lg"> */}
+        <Dashboard />
+        {/* </Box> */}
       </Paper>
 
     </Box>

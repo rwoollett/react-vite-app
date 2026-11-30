@@ -14,7 +14,6 @@ import type { RequestCS, AcquireCS, ProcSvc, ActionByIp, ConnectedClient, Discon
 import type { CSTokenAction } from "../../store/api/cstokenSlice";
 
 type ClientTokenProps = {
-  range: { from: number; to: number };
   clientsByIp: ActionByIp;
 };
 
@@ -136,10 +135,6 @@ const ClientToken: React.FC<ClientTokenProps> = ({ clientsByIp }) => {
 
   return (
     <Paper shadow="sm" radius="md" p="lg" bg={surfaceBg} c={surfaceText}>
-      <Text size="lg" fw={600} mb="md">
-        Client Token Activity
-      </Text>
-
       <Table striped highlightOnHover withTableBorder withColumnBorders>
         <Table.Thead>
           <Table.Tr>

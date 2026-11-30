@@ -1,18 +1,14 @@
 import React from "react";
-import { Paper, Text, Group, Button, SimpleGrid } from "@mantine/core";
+import { Paper, Group, Button, SimpleGrid } from "@mantine/core";
 import { useColorMap } from "../../theme/colorMap";
 import type { ClientCS } from "../../types";
 import ClientNode from "./ClientNode";
 
 type NetworkListProps = {
   clientList: ClientCS[];
-  range: {
-    from: number;
-    to: number;
-  };
 };
 
-const NetworkList: React.FC<NetworkListProps> = ({ clientList, range }) => {
+const NetworkList: React.FC<NetworkListProps> = ({ clientList }) => {
   const { surfaceBg, surfaceText } = useColorMap();
 
   const doPostStartRequest = async () => {
@@ -25,15 +21,6 @@ const NetworkList: React.FC<NetworkListProps> = ({ clientList, range }) => {
 
   return (
     <Paper shadow="sm" radius="md" p="lg" bg={surfaceBg} c={surfaceText}>
-      {/* Header */}
-      <Group justify="space-between" mb="md">
-        <Text size="lg" fw={600}>
-          Network Nodes
-        </Text>
-        <Text size="sm">
-          Range: <strong>{range.from}</strong> → <strong>{range.to}</strong>
-        </Text>
-      </Group>
 
       {/* Buttons */}
       <Group mb="lg">

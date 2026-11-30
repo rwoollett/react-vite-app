@@ -1,17 +1,35 @@
 import React, { useEffect, useState } from "react";
-import { Container, Stack, Paper, Text } from "@mantine/core";
+import { Paper, Text, Accordion, Group, NumberInput, Button } from "@mantine/core";
 import { useColorMap } from "../../theme/colorMap";
-
 import type { ClientCS, ActionByIp } from "../../types";
 import ClientToken from "./ClientToken";
 import NetworkList from "./NetworkList";
+import { IconActivity, IconServer } from "@tabler/icons-react";
 
 const Dashboard: React.FC = () => {
-  const range = { from: 5000, to: 7130 };
+  const [range, setRange] = useState({
+    from: 7000,
+    to: 7250,
+  });
+  const [fromInput, setFromInput] = useState(7000);
+  const [toInput, setToInput] = useState(7250);
+
+  const applyRange = () => {
+    setRange({
+      from: fromInput,
+      to: toInput,
+    });
+  };
+
   const { surfaceBg, surfaceText } = useColorMap();
 
   const [data, setData] = useState<{ getClients: ClientCS[] } | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const clientsByIp = data?.getClients.reduce((prev: ActionByIp, client) => {
+    prev[client.ip] = { client, actions: [] };
+    return prev;
+  }, {}) ?? {};
 
   useEffect(() => {
     setLoading(true);
@@ -56,17 +74,11 @@ const Dashboard: React.FC = () => {
     );
   } else if (data) {
     networkContent = (
-      <NetworkList clientList={data.getClients} range={range} />
+      <NetworkList clientList={data.getClients} />
     );
 
     clientContent = (
-      <ClientToken
-        range={range}
-        clientsByIp={data.getClients.reduce((prev: ActionByIp, client) => {
-          prev[client.ip] = { client, actions: [] };
-          return prev;
-        }, {})}
-      />
+      <ClientToken clientsByIp={clientsByIp} />
     );
   } else {
     networkContent = (
@@ -83,12 +95,50 @@ const Dashboard: React.FC = () => {
   }
 
   return (
-    <Container size="xl">
-      <Stack gap="xl">
-        {networkContent}
-        {clientContent}
-      </Stack>
-    </Container>
+    <>
+      <Paper withBorder p="md">
+        <Group justify="space-between">
+          <Text fw={600}>Network Dashboard</Text>
+          <Group>
+            <Text fw={600} size="sm">Range:</Text>
+            <NumberInput w={100} fw={600} value={fromInput} onChange={(value) => setFromInput(Number(value))} />
+            <Text fw={600} size="md">→</Text>
+            <NumberInput w={100} fw={600} value={toInput} onChange={(value) => setToInput(Number(value))} />
+            <Button size="xs" onClick={applyRange}>
+              Refresh
+            </Button>
+
+          </Group>
+        </Group>
+      </Paper>
+
+      <Accordion multiple defaultValue={["network"]}>
+        <Accordion.Item value="network">
+          <Accordion.Control icon={<IconServer size={16} />}>
+            <Text size="md" fw={600}>
+              Network Nodes ({data?.getClients.length ?? 0})
+            </Text>
+          </Accordion.Control>
+
+          <Accordion.Panel>
+            {networkContent}
+          </Accordion.Panel>
+        </Accordion.Item>
+
+        <Accordion.Item value="activity">
+          <Accordion.Control icon={<IconActivity size={16} />}>
+            <Text size="md" fw={600}>
+              Client Token Activity ({Object.keys(clientsByIp).length})
+            </Text>
+          </Accordion.Control>
+
+          <Accordion.Panel>
+            {clientContent}
+          </Accordion.Panel>
+        </Accordion.Item>
+
+      </Accordion>
+    </>
   );
 };
 
