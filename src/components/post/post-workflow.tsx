@@ -8,7 +8,6 @@ import {
   type CategoryScore,
   type ModerationStatus,
   getOverallRisk,
-  getStatusForScores,
   getEditableTitle,
   getEditableContent
 } from '../../lib/moderation'
@@ -33,11 +32,13 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { ROUTES } from '../../resources/routes-constants'
 import { useColorMap } from '../../theme/colorMap'
 import { ModerationCard } from '../moderation/moderation-card'
-import { addNewPost, postPrerenderPending, updatePost } from '../../store/api/postsSlice'
+import { addNewPost, fetchPosts, postPrerenderPending, updatePost } from '../../store/api/postsSlice'
+import { fetchMyPosts } from '../../store/api/myPostsSlice'
 
 type WorkflowMode =
   | "create"
   | "update";
+
 
 export function PostWorkflow({ email }: { email: string }) {
   const dispatch = useAppDispatch();
@@ -53,13 +54,48 @@ export function PostWorkflow({ email }: { email: string }) {
         )
         : undefined
   );
+
+  // useEffect(() => {
+  //   if (!postId) {
+  //     return;
+  //   }
+
+  //   if (!post) {
+  //     dispatch(
+  //       fetchPostById(
+  //         Number(postId)
+  //       )
+  //     );
+  //   }
+  // }, [postId, post, dispatch]);
+
+  useEffect(() => {
+    if (!postId || post) {
+      return;
+    }
+    dispatch(fetchPosts());
+    dispatch(fetchMyPosts());
+
+  }, [dispatch, postId, post]);
+
+  useEffect(() => {
+    if (!post) {
+      return;
+    }
+
+    setTitle(getEditableTitle(post));
+    setContent(getEditableContent(post));
+    setWorkflowMode("update");
+
+  }, [post, post?.id]);
+
   const { gatewayWsId, livePostMessageQueue, lastProcessedLivePostSeq, setLastProcessedLivePostSeq } = useWebSocket();
-  const [title, setTitle] = useState(post ? getEditableTitle(post) : '')
-  const [content, setContent] = useState(post ? getEditableContent(post) : '')
+  const [title, setTitle] = useState('')
+  const [content, setContent] = useState('')
   const [status, setStatus] = useState<ModerationStatus>('live')
   const [createStatus, setCreateStatus] = useState<CreateStatus>("idle");
   const [author, setAuthor] = useState(''); // from logged credentails
-  const [workflowMode, setWorkflowMode] = useState<WorkflowMode>(post ? "update" : "create");
+  const [workflowMode, setWorkflowMode] = useState<WorkflowMode>("create");
 
   const { surfaceBg, surfaceText } = useColorMap();
   const [resultScores, setResultScores] = useState<CategoryScore[] | null>(null)
@@ -145,19 +181,19 @@ export function PostWorkflow({ email }: { email: string }) {
         "identity_hate"
       ] as const;
 
-      if (msg.subject === "liveposts_post_StatusChanged") {
-        //if (msg.payload.status === "PendingModeration") {
-        navigate(
-          `../edit/${msg.payload.postId}`,
-          { replace: true }
-        );
-        //}
-        // if (msg.payload.status === "Live") {
-        //   console.log('live post status');
-        //   setStatus("approved");
-        //   setCreateStatus("created");
-        // }
-      }
+      // if (msg.subject === "liveposts_post_StatusChanged") {
+      //   //if (msg.payload.status === "PendingModeration") {
+      //   navigate(
+      //     `../edit/${msg.payload.postId}`,
+      //     { replace: true }
+      //   );
+      //   //}
+      //   // if (msg.payload.status === "Live") {
+      //   //   console.log('live post status');
+      //   //   setStatus("approved");
+      //   //   setCreateStatus("created");
+      //   // }
+      // }
 
       if (msg.subject === "liveposts_moderate_Result") {
 
@@ -192,20 +228,20 @@ export function PostWorkflow({ email }: { email: string }) {
 
         }
 
-        if (msg.payload.purpose === "publish") {
+        // if (msg.payload.purpose === "publish") {
 
-          const scores = [
-            { category: "insult", score: score('insult') },
-            { category: "threat", score: score('threat') },
-            { category: "toxic", score: score('toxic') },
-            { category: "obscene", score: score('obscene') }
-          ] as CategoryScore[]
+        //   const scores = [
+        //     { category: "insult", score: score('insult') },
+        //     { category: "threat", score: score('threat') },
+        //     { category: "toxic", score: score('toxic') },
+        //     { category: "obscene", score: score('obscene') }
+        //   ] as CategoryScore[]
 
-          const finalStatus = getStatusForScores(scores)
-          setResultScores(scores)
-          setStatus(finalStatus)
+        //   const finalStatus = getStatusForScores(scores)
+        //   setResultScores(scores)
+        //   setStatus(finalStatus)
 
-        }
+        // }
 
       }
 
@@ -241,16 +277,18 @@ export function PostWorkflow({ email }: { email: string }) {
         }
         else {
           if (postId)
-            dispatch(postPrerenderPending({id: Number(postId)}));
-            await dispatch(
-              updatePost({
-                postId: Number(postId),
-                title,
-                content,
-                wsId: gatewayWsId
-              })
-            ).unwrap();
+            dispatch(postPrerenderPending({ id: Number(postId) }));
+          await dispatch(
+            updatePost({
+              postId: Number(postId),
+              title,
+              content,
+              wsId: gatewayWsId
+            })
+          ).unwrap();
         }
+        navigate(`${ROUTES.LIVEPOSTS_ROUTE}/myposts`);
+
       } catch (err) {
         console.error('Failed to save the post: ', err);
       }
@@ -293,7 +331,6 @@ export function PostWorkflow({ email }: { email: string }) {
 
   const moderatedPostId = useRef<number>(0);
   useEffect(() => {
-    console.log("effect");
     if (!post) {
       return;
     }
@@ -310,8 +347,6 @@ export function PostWorkflow({ email }: { email: string }) {
 
     moderatedPostId.current = post.id;
 
-    console.log("sendModerationRequest recreated");
-    console.log(sendModerationRequest);
     sendModerationRequest(moderateValue);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post?.id]);

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { selectMyPostIds, useAppDispatch, useAppSelector } from "../store/reducers/store";
 import { fetchMyPosts } from "../store/api/myPostsSlice";
 import PostCardSkeleton from "../components/PostCardSkeleton";
+import { ROUTES } from "../resources/routes-constants";
 
 export function MyPostsRoutePage({ email }: { email: string }) {
     const navigate = useNavigate();
@@ -39,7 +40,7 @@ export function MyPostsRoutePage({ email }: { email: string }) {
             onPostSelect={(postId) => {
                 setSelectedPostId(postId);
                 navigate(
-                    `../edit/${postId}`
+                    `${ROUTES.LIVEPOSTS_ROUTE}/edit/${postId}`
                 )
             }}
             onAddPost={() => navigate("../create")}
