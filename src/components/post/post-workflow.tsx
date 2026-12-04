@@ -42,7 +42,38 @@ type WorkflowMode =
 export function PostWorkflow({ email }: { email: string }) {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const { gatewayWsId, livePostMessageQueue, lastProcessedLivePostSeq, setLastProcessedLivePostSeq } = useWebSocket();
+  const [title, setTitle] = useState('')
+  const [content, setContent] = useState('')
+  const [status, setStatus] = useState<ModerationStatus>('live')
+  const [createStatus, setCreateStatus] = useState<CreateStatus>("idle");
+  const [author, setAuthor] = useState(''); // from logged credentails
+  const [workflowMode, setWorkflowMode] = useState<WorkflowMode>("create");
 
+  const { surfaceBg, surfaceText } = useColorMap();
+  const [resultScores, setResultScores] = useState<CategoryScore[] | null>(null)
+  const [liveScores, setLiveScores] = useState<CategoryScore[]>([
+    { category: "insult", score: 0 },
+    { category: "threat", score: 0 },
+    { category: "toxic", score: 0 },
+    { category: "obscene", score: 0 },
+  ])
+
+  const [error, setError] = useState<string | null>(null)
+
+  const postUserByAuthIdStatus = useAppSelector(state => state.postusers.status);
+  const authUser = useAppSelector(state => selectIdByAuth(state, email));
+
+  const draftId = useRef(uuidv4()).current;
+  const moderationSeq = useRef(0);
+  const lastQueueIndex = useRef(0);
+  const lastModeratedLength = useRef(0);
+  const moderationPending = useRef(false);
+  const queuedValue = useRef<string | null>(null);
+  const requestIdRef = useRef(0)
+  const moderatedPostId = useRef<number>(0);
+
+  // url params used
   const { postId } = useParams();
   const post = useAppSelector(
     state =>
@@ -72,43 +103,31 @@ export function PostWorkflow({ email }: { email: string }) {
     if (!post) {
       return;
     }
+    const title = getEditableTitle(post);
+    const content = getEditableContent(post);
 
-    setTitle(getEditableTitle(post));
-    setContent(getEditableContent(post));
+    setTitle(title);
+    setContent(content);
     setWorkflowMode("update");
 
+    if (post.status !== 'Rejected') {
+      return;
+    }
+
+    if (moderatedPostId.current === post.id)
+      return;
+
+    const moderateValue = `${title}\n${content}`;
+    if (moderateValue.trim().length < 8)
+      return;
+
+    moderatedPostId.current = post.id;
+
+    sendModerationRequest(moderateValue);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post, post?.id]);
 
-  const { gatewayWsId, livePostMessageQueue, lastProcessedLivePostSeq, setLastProcessedLivePostSeq } = useWebSocket();
-  const [title, setTitle] = useState('')
-  const [content, setContent] = useState('')
-  const [status, setStatus] = useState<ModerationStatus>('live')
-  const [createStatus, setCreateStatus] = useState<CreateStatus>("idle");
-  const [author, setAuthor] = useState(''); // from logged credentails
-  const [workflowMode, setWorkflowMode] = useState<WorkflowMode>("create");
-
-  const { surfaceBg, surfaceText } = useColorMap();
-  const [resultScores, setResultScores] = useState<CategoryScore[] | null>(null)
-  const [liveScores, setLiveScores] = useState<CategoryScore[]>([
-    { category: "insult", score: 0 },
-    { category: "threat", score: 0 },
-    { category: "toxic", score: 0 },
-    { category: "obscene", score: 0 },
-  ])
-
-  const [error, setError] = useState<string | null>(null)
-  const requestIdRef = useRef(0)
-
-  const postUserByAuthIdStatus = useAppSelector(state => state.postusers.status);
-  const authUser = useAppSelector(state => selectIdByAuth(state, email));
-
-  const draftId = useRef(uuidv4()).current;
-  const moderationSeq = useRef(0);
-  const lastQueueIndex = useRef(0);
-  const lastModeratedLength = useRef(0);
-  const moderationPending = useRef(false);
-  const queuedValue = useRef<string | null>(null);
-
+  
   function debounce<A extends unknown[], R>(
     fn: (...args: A) => R,
     delay: number
@@ -319,28 +338,6 @@ export function PostWorkflow({ email }: { email: string }) {
     //console.log('send moderation debounce! length value now:', lastModeratedLength.current, '\nModerate Value:', moderateValue);
   };
 
-  const moderatedPostId = useRef<number>(0);
-  useEffect(() => {
-    if (!post) {
-      return;
-    }
-    if (post.status !== 'Rejected') {
-      return;
-    }
-
-    if (moderatedPostId.current === post.id)
-      return;
-
-    const moderateValue = `${title}\n${content}`;
-    if (moderateValue.trim().length < 8)
-      return;
-
-    moderatedPostId.current = post.id;
-
-    sendModerationRequest(moderateValue);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [post?.id]);
-
   const isPending = status === 'pending'
   const isAwaitingContinue = status === 'rejected' || status === 'borderline'
   const scores = resultScores ?? liveScores
@@ -399,7 +396,7 @@ export function PostWorkflow({ email }: { email: string }) {
             <ModerationCard status={status} scores={scores} />
             <ResultActions
               slug={post.slug}
-              prerenderStatus={post.prerenderStatus}
+              prerenderStatus={post.renderStatus}
               onCreateAnother={() => {
                 setWorkflowMode("create");
                 resetToForm(true);

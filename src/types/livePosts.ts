@@ -39,7 +39,7 @@ export type Post = {
   slug: string;
   reactions: ReactionEmojiCount;
   status: PostStatusType;
-  prerenderStatus: PrerenderStatus;
+  renderStatus: PrerenderStatus;
 
 }
 

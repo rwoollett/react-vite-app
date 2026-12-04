@@ -63,7 +63,7 @@ export const updatePost = createAsyncThunk(
       credentials: "include" as const
     };
     const response = await http<{ updatePost: Post }>(`${apiUrl}/api/v1/liveposts/update/post/${postId}`, reqInit);
-    console.log('Response put:', response, typeof response);
+    //console.log('Response put:', response, typeof response);
     return response.updatePost;
   }
 );
@@ -87,19 +87,16 @@ export const postsSlice = createSlice({
       const post = state.entities[id];
 
       if (post) {
-        post.prerenderStatus = "Pending";
-        console.log('prerender pending');
+        post.renderStatus = "Pending";
       }
     },
     postPrerenderCompleted: (state, action: PayloadAction<PostStage>) => {
       const { id, slug } = action.payload;
       const post = state.entities[id];
-      console.log('prerender has post from addNewPost.fulfilled iin create post workflow', id, post);
 
       if (post) {
         post.slug = slug;
-        post.prerenderStatus = "Completed";
-        console.log('prerender completed');
+        post.renderStatus = "Completed";
       }
     }
   },

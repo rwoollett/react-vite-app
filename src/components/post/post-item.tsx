@@ -1,6 +1,7 @@
 // components/posts/PostItem.tsx
 
 import {
+  Badge,
   Card,
   Group,
   Stack,
@@ -19,12 +20,12 @@ interface PostItemProps {
   onClick?: () => void;
 }
 
-export const PostItem = memo( function PostItem({
+export const PostItem = memo(function PostItem({
   postId,
   selected,
   onClick,
 }: PostItemProps) {
-  const { surfaceBg, surfaceText } = useColorMap();
+  const { buttonColors, surfaceBg, surfaceText } = useColorMap();
   const post = useAppSelector(
     state =>
       selectPostById(
@@ -63,7 +64,17 @@ export const PostItem = memo( function PostItem({
           </Text>
         </Stack>
 
-        <PostStatus status={post.status} />
+        <Group>
+          <PostStatus status={post.status} />
+
+          {post.renderStatus === "Pending" && (
+            <Badge color={buttonColors.warning}>
+              Rendering...
+            </Badge>
+          )}
+
+        </Group>
+
       </Group>
     </Card>
   );
