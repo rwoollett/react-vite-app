@@ -6,7 +6,7 @@ import {
 } from '@reduxjs/toolkit';
 import type { Post, PostCreate, PostStage, PostStatusChanged, PostUpdate } from '../../types';
 import { http } from '../../utility/fetchData';
-import { fetchMyPosts } from './myPostsSlice';
+import { fetchMyPostById, fetchMyPosts } from './myPostsSlice';
 
 // Entity adaptor for normalised posts structure; ids end entities.
 export const postsAdapter = createEntityAdapter<Post, number>({
@@ -82,13 +82,13 @@ export const postsSlice = createSlice({
       }
 
     },
-    postPrerenderPending: (state, action: PayloadAction<{id: number;}>) => {
+    postPrerenderPending: (state, action: PayloadAction<{ id: number; }>) => {
       const { id } = action.payload;
       const post = state.entities[id];
 
       if (post) {
         post.prerenderStatus = "Pending";
-       console.log('prerender pending');
+        console.log('prerender pending');
       }
     },
     postPrerenderCompleted: (state, action: PayloadAction<PostStage>) => {
@@ -97,9 +97,9 @@ export const postsSlice = createSlice({
       console.log('prerender has post from addNewPost.fulfilled iin create post workflow', id, post);
 
       if (post) {
-        post.slug = slug; 
+        post.slug = slug;
         post.prerenderStatus = "Completed";
-       console.log('prerender completed');
+        console.log('prerender completed');
       }
     }
   },
@@ -123,8 +123,10 @@ export const postsSlice = createSlice({
     });
     builder.addCase(fetchMyPosts.fulfilled, (state, action) => {
       postsAdapter.upsertMany(state, action.payload);
-    }
-    );
+    });
+    builder.addCase(fetchMyPostById.fulfilled, (state, action) => {
+      postsAdapter.upsertMany(state, action.payload);
+    });
   }
 });
 

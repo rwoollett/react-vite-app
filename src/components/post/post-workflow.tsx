@@ -12,7 +12,6 @@ import {
   getEditableContent
 } from '../../lib/moderation'
 import { PostForm } from './post-form'
-//import { PublishedPostCard } from './published-post-card'
 import { ResultActions } from './result-actions'
 import { PostWorkflowHeader } from './post-workflow-header'
 import { v4 as uuidv4 } from "uuid";
@@ -32,8 +31,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { ROUTES } from '../../resources/routes-constants'
 import { useColorMap } from '../../theme/colorMap'
 import { ModerationCard } from '../moderation/moderation-card'
-import { addNewPost, fetchPosts, postPrerenderPending, updatePost } from '../../store/api/postsSlice'
-import { fetchMyPosts } from '../../store/api/myPostsSlice'
+import { addNewPost, postPrerenderPending, updatePost } from '../../store/api/postsSlice'
+import { fetchMyPostById } from '../../store/api/myPostsSlice'
 
 type WorkflowMode =
   | "create"
@@ -55,28 +54,19 @@ export function PostWorkflow({ email }: { email: string }) {
         : undefined
   );
 
-  // useEffect(() => {
-  //   if (!postId) {
-  //     return;
-  //   }
-
-  //   if (!post) {
-  //     dispatch(
-  //       fetchPostById(
-  //         Number(postId)
-  //       )
-  //     );
-  //   }
-  // }, [postId, post, dispatch]);
-
   useEffect(() => {
-    if (!postId || post) {
+    if (!postId) {
       return;
     }
-    dispatch(fetchPosts());
-    dispatch(fetchMyPosts());
 
-  }, [dispatch, postId, post]);
+    if (!post) {
+      dispatch(
+        fetchMyPostById(
+          Number(postId)
+        )
+      );
+    }
+  }, [postId, post, dispatch]);
 
   useEffect(() => {
     if (!post) {

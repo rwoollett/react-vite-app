@@ -37,6 +37,25 @@ export const fetchMyPosts = createAsyncThunk(
     }
   });
 
+export const fetchMyPostById = createAsyncThunk(
+  'myposts/fetchMyPostById',
+  async (postId: number) => {
+    const apiUrl = `${import.meta.env.VITE_LIVEPOSTS_URL}`;
+    try {
+      const response = await http<{ fetchPostById: Post[] }>(
+        `${apiUrl}/api/v1/liveposts/fetch/post/${postId}`,
+        {
+          method: "GET",
+          credentials: "include"
+        }
+      );
+      if (!response.fetchPostById)
+        return [];
+      return response.fetchPostById;
+    } catch (_e) {
+      return [];
+    }
+  });
 
 // Warning on reducer immutabiliy:
 export const myPostsSlice = createSlice({
@@ -59,6 +78,14 @@ export const myPostsSlice = createSlice({
       state.status = 'failed';
       state.error = action.error.message;
     });
+
+    builder.addCase(fetchMyPostById.fulfilled, (state, action) => {
+        state.ids = action.payload
+          .map(post => post.id)
+          .sort((a, b) => b - a);
+      }
+    );
+
   }
 });
 
