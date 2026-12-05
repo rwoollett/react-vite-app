@@ -14,20 +14,22 @@ export function ModerationScore({ category, score, severity }: ModerationScorePr
   const isFlagged = severity !== 'low'
   return (
     <Group gap="md" wrap="nowrap" align="center">
-      <Text w={96} size="sm" fw={500}>
-        {category}
-      </Text>
+      <Group justify="space-between">
+        <Text w={96} size="sm" fw={500}>
+          {category}
+        </Text>
+        <Text w={44} size="sm" ta="right" ff="monospace">
+          {value}%
+        </Text>
+      </Group>
       <Progress
         value={value}
         color={color}
-        size="md"
+        size="sm"
         radius="xl"
         style={{ flex: 1, maxWidth: 280 }}
         aria-label={`${category} score`}
       />
-      <Text w={44} size="sm" ta="right" ff="monospace">
-        {value}%
-      </Text>
       <Group w={24} justify="center">
         {isFlagged ? (
           <Tooltip label={`${category} flagged`} withArrow>

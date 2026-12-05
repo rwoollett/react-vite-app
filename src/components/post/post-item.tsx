@@ -67,7 +67,7 @@ export const PostItem = memo(function PostItem({
         <Group>
           <PostStatus status={post.status} />
 
-          {post.renderStatus === "Pending" && (
+          {post.status === "Live" && post.renderStatus === "Pending" && (
             <Badge color={buttonColors.warning}>
               Rendering...
             </Badge>
