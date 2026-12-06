@@ -1,4 +1,4 @@
-import type { Post } from "../types";
+import type { Post, PostEdit } from "../types";
 
 
 export const CATEGORY_THRESHOLDS = {
@@ -154,8 +154,10 @@ export function clampScore(score: number): number {
   return Math.min(100, Math.max(0, Math.round(score)))
 }
 
-export function getEditableTitle(post: Post) {
-
+export function getEditableTitle(post: Post, { dirty, title }: PostEdit) {
+  if (!dirty) {
+    return title;
+  }
   if (
     post.status === "Rejected" &&
     post.draftTitle
@@ -166,8 +168,10 @@ export function getEditableTitle(post: Post) {
   return post.title;
 }
 
-export function getEditableContent(post: Post) {
-
+export function getEditableContent(post: Post, { dirty, content }: PostEdit) {
+  if (!dirty) {
+    return content;
+  }
   if (
     post.status === "Rejected" &&
     post.draftContent

@@ -43,6 +43,12 @@ export type Post = {
 
 }
 
+export type PostEdit = {
+  title: string;
+  content: string;
+  dirty: boolean; // true when the PostEdit is successful, so needs new initiated drafts
+}
+
 export type PostCreate = {
   title: string;
   content: string;

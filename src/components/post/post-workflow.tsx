@@ -12,7 +12,6 @@ import {
   getEditableContent
 } from '../../lib/moderation'
 import { PostForm } from './post-form'
-import { ResultActions } from './result-actions'
 import { PostWorkflowHeader } from './post-workflow-header'
 import { v4 as uuidv4 } from "uuid";
 import { useWebSocket } from "../../hooks/use-websocket-context";
@@ -33,11 +32,11 @@ import { useColorMap } from '../../theme/colorMap'
 import { ModerationCard } from '../moderation/moderation-card'
 import { addNewPost, postPrerenderPending, updatePost } from '../../store/api/postsSlice'
 import { fetchMyPostById } from '../../store/api/myPostsSlice'
+import { upsertDraftContent, upsertDraftTitle } from '../../store/actions/data'
 
 type WorkflowMode =
   | "create"
   | "update";
-
 
 export function PostWorkflow({ email }: { email: string }) {
   const dispatch = useAppDispatch();
@@ -70,11 +69,12 @@ export function PostWorkflow({ email }: { email: string }) {
   const lastModeratedLength = useRef(0);
   const moderationPending = useRef(false);
   const queuedValue = useRef<string | null>(null);
-  const requestIdRef = useRef(0)
   const moderatedPostId = useRef<number>(0);
 
   // url params used
   const { postId } = useParams();
+  console.log('Post ID', postId, draftId, workflowMode, status, createStatus);
+
   const post = useAppSelector(
     state =>
       postId
@@ -83,6 +83,9 @@ export function PostWorkflow({ email }: { email: string }) {
           Number(postId)
         )
         : undefined
+  );
+  const editPost = useAppSelector(
+    state => state.data.postDraft
   );
 
   useEffect(() => {
@@ -103,8 +106,9 @@ export function PostWorkflow({ email }: { email: string }) {
     if (!post) {
       return;
     }
-    const title = getEditableTitle(post);
-    const content = getEditableContent(post);
+
+    const title = getEditableTitle(post, editPost);
+    const content = getEditableContent(post, editPost);
 
     setTitle(title);
     setContent(content);
@@ -127,7 +131,7 @@ export function PostWorkflow({ email }: { email: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post, post?.id]);
 
-  
+
   function debounce<A extends unknown[], R>(
     fn: (...args: A) => R,
     delay: number
@@ -174,7 +178,6 @@ export function PostWorkflow({ email }: { email: string }) {
 
   useEffect(() => {
     for (let i = lastQueueIndex.current; i < livePostMessageQueue.length; ++i) {
-      //for (const { seq, msg } of livePostMessageQueue) {
       const { seq, msg } = livePostMessageQueue[i];
 
       if (seq <= lastProcessedLivePostSeq) {
@@ -189,20 +192,6 @@ export function PostWorkflow({ email }: { email: string }) {
         "insult",
         "identity_hate"
       ] as const;
-
-      // if (msg.subject === "liveposts_post_StatusChanged") {
-      //   //if (msg.payload.status === "PendingModeration") {
-      //   navigate(
-      //     `../edit/${msg.payload.postId}`,
-      //     { replace: true }
-      //   );
-      //   //}
-      //   // if (msg.payload.status === "Live") {
-      //   //   console.log('live post status');
-      //   //   setStatus("approved");
-      //   //   setCreateStatus("created");
-      //   // }
-      // }
 
       if (msg.subject === "liveposts_moderate_Result") {
 
@@ -236,27 +225,9 @@ export function PostWorkflow({ email }: { email: string }) {
           setLiveScores(scores);
 
         }
-
-        // if (msg.payload.purpose === "publish") {
-
-        //   const scores = [
-        //     { category: "insult", score: score('insult') },
-        //     { category: "threat", score: score('threat') },
-        //     { category: "toxic", score: score('toxic') },
-        //     { category: "obscene", score: score('obscene') }
-        //   ] as CategoryScore[]
-
-        //   const finalStatus = getStatusForScores(scores)
-        //   setResultScores(scores)
-        //   setStatus(finalStatus)
-
-        // }
-
       }
-
       setLastProcessedLivePostSeq(seq);
     }
-
     lastQueueIndex.current = livePostMessageQueue.length;
 
   }, [dispatch, navigate,
@@ -296,6 +267,8 @@ export function PostWorkflow({ email }: { email: string }) {
             })
           ).unwrap();
         }
+        // Success saved to Livepost Svc. 
+        // Can do the clear in postSlice fulfilled status set dirty = true (means new initialization for edit values)
         navigate(`${ROUTES.LIVEPOSTS_ROUTE}/myposts`);
 
       } catch (err) {
@@ -304,21 +277,15 @@ export function PostWorkflow({ email }: { email: string }) {
     }
   }
 
-  const resetToForm = (clear: boolean) => {
-    if (clear) {
-      setTitle('')
-      setContent('')
-      setResultScores(null)
-    }
-    requestIdRef.current++
-    setStatus('live')
-    setCreateStatus('idle')
-    setError(null)
+  const onTitleChange = (value: string) => {
+    dispatch(upsertDraftTitle(value));
+    setTitle(value);
   }
 
   const moderateLiveOnChangePost = (value: string, cursorPos: number) => {
     const previousModeratedLength = lastModeratedLength.current;
     const snippet = value[cursorPos - 1];
+    dispatch(upsertDraftContent(value));
     setContent(value);
 
     const moderateValue = title + '\n' + value;
@@ -335,11 +302,10 @@ export function PostWorkflow({ email }: { email: string }) {
     sendModerationRequest(moderateValue);
     lastModeratedLength.current = moderateValue.length;
 
-    //console.log('send moderation debounce! length value now:', lastModeratedLength.current, '\nModerate Value:', moderateValue);
+    console.log('send moderation debounce! length value now:', lastModeratedLength.current, '\nModerate Value:', moderateValue);
   };
 
   const isPending = status === 'pending'
-  const isAwaitingContinue = status === 'rejected' || status === 'borderline'
   const scores = resultScores ?? liveScores
   const isLiveHighRisk = !post && status === 'live' && getOverallRisk(liveScores) === 'high'
 
@@ -379,42 +345,8 @@ export function PostWorkflow({ email }: { email: string }) {
     );
   }
   // of End Fetch author
-
-  if (post && status === 'approved') {
-    return (
-      <Container size="xl" py="xs">
-
-        <PostWorkflowHeader
-          author={author}
-          status={post?.status}
-          title={"Live Posts"}
-          overallRisk={getOverallRisk(scores)}
-        />
-
-        <Paper shadow="sm" radius="md" p="lg">
-          <Stack gap="xl">
-            <ModerationCard status={status} scores={scores} />
-            <ResultActions
-              slug={post.slug}
-              prerenderStatus={post.renderStatus}
-              onCreateAnother={() => {
-                setWorkflowMode("create");
-                resetToForm(true);
-                navigate(
-                  `../create`,
-                  { replace: true }
-                );
-              }}
-              onEdit={() => {
-                setWorkflowMode("update");
-                resetToForm(false);
-              }}
-            />
-          </Stack>
-        </Paper>
-      </Container>
-    )
-  }
+  // //TODO add to redux data the edit title
+  // dispatch(addDraftTitle());
 
   return (
     <Container size="xl" py="xs">
@@ -432,14 +364,12 @@ export function PostWorkflow({ email }: { email: string }) {
             title={title}
             content={content}
             isModerating={isPending}
-            isLocked={isAwaitingContinue}
             isSubmitBlocked={isLiveHighRisk}
             createStatus={createStatus}
             workflowMode={workflowMode}
-            onTitleChange={setTitle}
+            onTitleChange={onTitleChange}
             onContentChange={moderateLiveOnChangePost}
             onSubmit={handleSubmit}
-            onContinue={() => resetToForm(false)}
           />
           {error && (
             <Alert color="red" variant="light" icon={<IconAlertCircle />} title="Moderation failed">
