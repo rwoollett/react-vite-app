@@ -73,7 +73,7 @@ export function PostWorkflow({ email }: { email: string }) {
 
   // url params used
   const { postId } = useParams();
-  console.log('Post ID', postId, draftId, workflowMode, status, createStatus);
+  //  console.log('Post ID', postId, draftId, workflowMode, status, createStatus);
 
   const post = useAppSelector(
     state =>
@@ -85,8 +85,11 @@ export function PostWorkflow({ email }: { email: string }) {
         : undefined
   );
   const editPost = useAppSelector(
-    state => state.data.postDraft
+    (state) => {
+      return state.data.postDraft;
+    }
   );
+  console.log('postDraft', editPost);
 
   useEffect(() => {
     if (!postId) {
@@ -99,6 +102,7 @@ export function PostWorkflow({ email }: { email: string }) {
           Number(postId)
         )
       );
+
     }
   }, [postId, post, dispatch]);
 
@@ -107,6 +111,49 @@ export function PostWorkflow({ email }: { email: string }) {
       return;
     }
 
+    if (editPost.dirty) {
+      return;
+    }
+
+    dispatch(
+      upsertDraftTitle(
+        post.status === "Rejected" &&
+          post.draftTitle
+          ? post.draftTitle
+          : post.title
+      )
+    );
+
+    dispatch(
+      upsertDraftContent(
+        post.status === "Rejected" &&
+          post.draftContent
+          ? post.draftContent
+          : post.content
+      )
+    );
+
+  }, [post?.id]);
+
+  useEffect(() => {
+    if (!post) {
+      return; // work flow mode create and we have set editPost redux state
+    }
+    console.log(
+      "Initializing form",
+      {
+        postTitle: post?.title,
+        draftTitle: editPost.title,
+        dirty: editPost.dirty,
+        selectedTitle:
+          getEditableTitle(
+            post!,
+            editPost
+          ),
+      }
+    );
+
+    // work flow update
     const title = getEditableTitle(post, editPost);
     const content = getEditableContent(post, editPost);
 

@@ -33,35 +33,26 @@ const dataReducer = createReducer<DataReducer>(initialState, (builder) => {
   });
   builder.addCase(upsertDraftTitle, (state, action) => {
     const title = action.payload;
-    if (state.postDraft) {
-      state.postDraft.title = title;
-      state.postDraft.dirty = false;
-    } else {
-      state.postDraft = {content: "", title, dirty: false};
-    }
+    state.postDraft.title = title;
+    state.postDraft.dirty = true;
   });
   builder.addCase(upsertDraftContent, (state, action) => {
     const content = action.payload;
-    if (state.postDraft) {
-      state.postDraft.content = content;
-      state.postDraft.dirty = false;
-    } else {
-      state.postDraft = {content, title: "", dirty: false};
-    }
+    state.postDraft.content = content;
+    state.postDraft.dirty = true;
   });
   builder.addCase(addNewPost.fulfilled, (state, _action) => {
-    if (state.postDraft) {
-      state.postDraft.dirty = true;
-    } else {
-      state.postDraft = {content: "", title: "", dirty: true};
-    }
+    console.log('addNewPost.fulfilled');
+    state.postDraft.title = '';
+    state.postDraft.content = '';
+    state.postDraft.dirty = false;
   });
   builder.addCase(updatePost.fulfilled, (state, _action) => {
-    if (state.postDraft) {
-      state.postDraft.dirty = true;
-    } else {
-      state.postDraft = {content: "", title: "", dirty: true};
-    }
+    console.log('updatePost.fulfilled');
+    state.postDraft.title = '';
+    state.postDraft.content = '';
+    state.postDraft.dirty = false;
+    console.log('updatePost.fulfilled', state.postDraft.dirty);
   });
 });
 

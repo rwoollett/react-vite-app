@@ -154,8 +154,31 @@ export function clampScore(score: number): number {
   return Math.min(100, Math.max(0, Math.round(score)))
 }
 
+// export function getEditableTitle(post: Post) {
+//   if (
+//     post.status === "Rejected" &&
+//     post.draftTitle
+//   ) {
+//     return post.draftTitle;
+//   }
+
+//   return post.title;
+// }
+
+// export function getEditableContent(post: Post) {
+//   if (
+//     post.status === "Rejected" &&
+//     post.draftContent
+//   ) {
+//     return post.draftContent;
+//   }
+
+//   return post.content;
+// }
+
+
 export function getEditableTitle(post: Post, { dirty, title }: PostEdit) {
-  if (!dirty) {
+  if (dirty) {
     return title;
   }
   if (
@@ -169,7 +192,7 @@ export function getEditableTitle(post: Post, { dirty, title }: PostEdit) {
 }
 
 export function getEditableContent(post: Post, { dirty, content }: PostEdit) {
-  if (!dirty) {
+  if (dirty) {
     return content;
   }
   if (
