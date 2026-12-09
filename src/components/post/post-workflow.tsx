@@ -69,7 +69,6 @@ export function PostWorkflow({ email }: { email: string }) {
 
   // url params used
   const { postId } = useParams();
-  console.log('Post ID', postId, draftId, workflowMode, status, createStatus);
 
   const post = useAppSelector(
     state =>
@@ -85,7 +84,6 @@ export function PostWorkflow({ email }: { email: string }) {
       return state.data.postDraft;
     }
   );
-  console.log('postDraft', editPost);
 
   useEffect(() => {
     if (!postId) {
@@ -135,7 +133,7 @@ export function PostWorkflow({ email }: { email: string }) {
     if (isCurrentUpdateDraft) {
       return;
     }
-
+    console.log('Status post',post.status);
     dispatch(
       initializeDraft({
         postId: post.id,
@@ -150,8 +148,8 @@ export function PostWorkflow({ email }: { email: string }) {
           : post.title
       })
     );
-
-  }, [post?.id, editPost, dispatch, post]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [post?.id]);
 
   useEffect(() => {
     if (!post) {
@@ -181,7 +179,7 @@ export function PostWorkflow({ email }: { email: string }) {
 
     sendModerationRequest(moderateValue);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [post, post?.id, editPost]);
+  }, [post?.id]);
 
 
   function debounce<A extends unknown[], R>(
