@@ -15,7 +15,7 @@ import { PostForm } from './post-form'
 import { PostWorkflowHeader } from './post-workflow-header'
 import { v4 as uuidv4 } from "uuid";
 import { useWebSocket } from "../../hooks/use-websocket-context";
-import type { CreateStatus, ModerateResult } from "../../types";
+import type { CreateStatus, ModerateResult, WorkflowMode } from "../../types";
 import { http } from "../../utility/fetchData";
 
 import {
@@ -32,11 +32,7 @@ import { useColorMap } from '../../theme/colorMap'
 import { ModerationCard } from '../moderation/moderation-card'
 import { addNewPost, postPrerenderPending, updatePost } from '../../store/api/postsSlice'
 import { fetchMyPostById } from '../../store/api/myPostsSlice'
-import { upsertDraftContent, upsertDraftTitle } from '../../store/actions/data'
-
-type WorkflowMode =
-  | "create"
-  | "update";
+import { initializeDraft, upsertDraftContent, upsertDraftTitle } from '../../store/actions/data'
 
 export function PostWorkflow({ email }: { email: string }) {
   const dispatch = useAppDispatch();
@@ -73,7 +69,7 @@ export function PostWorkflow({ email }: { email: string }) {
 
   // url params used
   const { postId } = useParams();
-  //  console.log('Post ID', postId, draftId, workflowMode, status, createStatus);
+  console.log('Post ID', postId, draftId, workflowMode, status, createStatus);
 
   const post = useAppSelector(
     state =>
@@ -93,6 +89,26 @@ export function PostWorkflow({ email }: { email: string }) {
 
   useEffect(() => {
     if (!postId) {
+      if (workflowMode === "create") {
+
+        if (editPost.dirty &&
+          editPost.mode === workflowMode &&
+          editPost.postId === undefined) {
+
+          setTitle(editPost.title);
+          setContent(editPost.content);
+          return
+        }
+        dispatch(
+          initializeDraft({
+            postId: undefined,
+            mode: "create",
+            content: "",
+            title: ""
+          })
+        );
+
+      }
       return;
     }
 
@@ -104,54 +120,43 @@ export function PostWorkflow({ email }: { email: string }) {
       );
 
     }
-  }, [postId, post, dispatch]);
+  }, [postId, post, dispatch, editPost, workflowMode]);
 
   useEffect(() => {
     if (!post) {
       return;
     }
 
-    if (editPost.dirty) {
+    const isCurrentUpdateDraft =
+      editPost.dirty &&
+      editPost.mode === "update" &&
+      editPost.postId === post.id;
+
+    if (isCurrentUpdateDraft) {
       return;
     }
 
     dispatch(
-      upsertDraftTitle(
-        post.status === "Rejected" &&
+      initializeDraft({
+        postId: post.id,
+        mode: "update",
+        content: post.status === "Rejected" &&
+          post.draftContent
+          ? post.draftContent
+          : post.content,
+        title: post.status === "Rejected" &&
           post.draftTitle
           ? post.draftTitle
           : post.title
-      )
+      })
     );
 
-    dispatch(
-      upsertDraftContent(
-        post.status === "Rejected" &&
-          post.draftContent
-          ? post.draftContent
-          : post.content
-      )
-    );
-
-  }, [post?.id]);
+  }, [post?.id, editPost, dispatch, post]);
 
   useEffect(() => {
     if (!post) {
       return; // work flow mode create and we have set editPost redux state
     }
-    console.log(
-      "Initializing form",
-      {
-        postTitle: post?.title,
-        draftTitle: editPost.title,
-        dirty: editPost.dirty,
-        selectedTitle:
-          getEditableTitle(
-            post!,
-            editPost
-          ),
-      }
-    );
 
     // work flow update
     const title = getEditableTitle(post, editPost);
@@ -176,7 +181,7 @@ export function PostWorkflow({ email }: { email: string }) {
 
     sendModerationRequest(moderateValue);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [post, post?.id]);
+  }, [post, post?.id, editPost]);
 
 
   function debounce<A extends unknown[], R>(

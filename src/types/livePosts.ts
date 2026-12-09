@@ -43,10 +43,16 @@ export type Post = {
 
 }
 
+export type WorkflowMode =
+  | "create"
+  | "update";
+
 export type PostEdit = {
+  mode: WorkflowMode;
+  postId?: number;
   title: string;
   content: string;
-  dirty: boolean; // true when the PostEdit is successful, so needs new initiated drafts
+  dirty: boolean; // true when the PostEdit is not saved to DB with addPost or updatePost action
 }
 
 export type PostCreate = {

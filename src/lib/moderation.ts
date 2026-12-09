@@ -177,10 +177,14 @@ export function clampScore(score: number): number {
 // }
 
 
-export function getEditableTitle(post: Post, { dirty, title }: PostEdit) {
-  if (dirty) {
-    return title;
+export function getEditableTitle(post: Post, draft: PostEdit) {
+  if (
+    draft.dirty &&
+    draft.postId === post.id
+  ) {
+    return draft.title;
   }
+
   if (
     post.status === "Rejected" &&
     post.draftTitle
@@ -191,10 +195,14 @@ export function getEditableTitle(post: Post, { dirty, title }: PostEdit) {
   return post.title;
 }
 
-export function getEditableContent(post: Post, { dirty, content }: PostEdit) {
-  if (dirty) {
-    return content;
+export function getEditableContent(post: Post, draft: PostEdit) {
+  if (
+    draft.dirty &&
+    draft.postId === post.id
+  ) {
+    return draft.content;
   }
+
   if (
     post.status === "Rejected" &&
     post.draftContent
