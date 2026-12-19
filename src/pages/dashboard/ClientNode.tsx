@@ -47,21 +47,12 @@ const ClientNode: React.FC<ClientNodeProps> = ({ client }) => {
       if (connected)
         setNow(Date.now());
       if (lastSeenAt) {
-        if (client.ip === '7010')
-          console.log(client.ip, lastSeenAt, formatDistanceToNow(parseISO(lastSeenAt), {
-            addSuffix: true,
-            includeSeconds: true,
-          }));
         setLastSeenDistance(formatDistanceToNow(parseISO(lastSeenAt), {
           addSuffix: true,
           includeSeconds: true,
         }));
       }
-      // else { 
-      //   setLastSeenDistance("N/A");
-      //      }
     }, 1000);
-
 
     return () => clearInterval(timer);
   }, [connected, lastSeenAt]);
