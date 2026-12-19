@@ -36,6 +36,7 @@ export type ClientCS = {
   connected: boolean;
   connectedAt: string;
   disconnectedAt: string;
+  lastSeenAt: string;
   host: string;
   id: number;
   ip: string;
@@ -60,6 +61,12 @@ export type DisconnectedClient = {
   sourceIp: string;
 };
 
+export type LastSeenClient = {
+  seqNo: number;
+  lastSeenAt: string;
+  sourceIp: string;
+};
+
 
 /** Port range for list of clients. Ie. all from 5010 to 5020 (from and to) */
 export type RangePort = {
@@ -77,6 +84,7 @@ export type RequestParent = {
 export type WSCSTokenMessage =
   | { subject: "cstoken_client_Connected"; payload: ConnectedClient }
   | { subject: "cstoken_client_Disconnected"; payload: DisconnectedClient }
+  | { subject: "cstoken_client_LastSeen"; payload: LastSeenClient }
   | { subject: "cstoken_token_Acquire"; payload: AcquireCS }
   | { subject: "cstoken_token_Request"; payload: RequestCS }
   | { subject: "cstoken_process_Service"; payload: ProcSvc };

@@ -10,7 +10,7 @@ import {
 import { format, parseISO } from "date-fns";
 import { useColorMap } from "../../theme/colorMap";
 import { selectAllTokenActions, useAppSelector } from "../../store/reducers/store";
-import type { RequestCS, AcquireCS, ProcSvc, ActionByIp, ConnectedClient, DisconnectedClient } from "../../types";
+import type { RequestCS, AcquireCS, ProcSvc, ActionByIp, ConnectedClient, DisconnectedClient, LastSeenClient } from "../../types";
 import type { CSTokenAction } from "../../store/api/cstokenSlice";
 
 type ClientTokenProps = {
@@ -99,6 +99,12 @@ const ClientToken: React.FC<ClientTokenProps> = ({ clientsByIp }) => {
                 description = `${p.sourceIp} disconnected`;
                 color = "red";
                 timestamp = p.disconnectedAt;
+              } else if ("lastSeenAt" in activity.payload) {
+                const p = activity.payload as LastSeenClient;
+                label = "Last Seen";
+                description = `${p.sourceIp} heart beat`;
+                color = "teal";
+                timestamp = p.lastSeenAt;
               }
 
               return (

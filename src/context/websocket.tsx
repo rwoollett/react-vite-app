@@ -9,7 +9,8 @@ import type {
   RequestCS,
   ConnectedClient,
   DisconnectedClient,
-  WSCSTokenMessage
+  WSCSTokenMessage,
+  LastSeenClient
 } from "../types";
 import { useAppDispatch } from "../store/reducers/store";
 import { actionReceived, truncateClient } from '../store/api/cstokenSlice';
@@ -155,6 +156,21 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       dispatch(truncateClient(sourceIp));
     };
 
+    const handleLastSeen = (msg: { subject: "cstoken_client_LastSeen"; payload: LastSeenClient }) => {
+      const { seqNo, lastSeenAt, sourceIp } = msg.payload;
+
+      dispatch(actionReceived({
+        id: `${sourceIp}_${seqNo}`,
+        clientIp: sourceIp,
+        seqNo,
+        timestamp: lastSeenAt,
+        subject: msg.subject,
+        payload: msg.payload
+      }));
+
+      dispatch(truncateClient(sourceIp));
+    };
+
     const handleTTT = (msg: WSTTTMessage) => {
       setTTTSeq(prev => {
         const next = prev + 1;
@@ -203,6 +219,10 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
           case "cstoken_client_Disconnected":
             handleDisconnected(msg);
+            return;
+
+          case "cstoken_client_LastSeen":
+            handleLastSeen(msg);
             return;
 
           case "cstoken_token_Acquire":
