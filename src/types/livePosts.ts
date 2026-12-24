@@ -136,6 +136,8 @@ export interface ReactionEmojiCount {
   [key: string]: number;
 }
 
+export type PostSort = "newest" | "updated" | "oldest";
+
 interface ReactEnv {
   [key: string]: string;
 }

@@ -6,13 +6,6 @@ import { selectPostById, useAppSelector } from '../store/reducers/store';
 
 interface PostCardProps {
   postId: number;
-  // post: {
-  //   id: number;
-  //   slug: string;
-  //   title: string;
-  //   userName: string;
-  //   date: string;
-  // };
 }
 
 const staticPostUrl = (slug: string) =>
@@ -33,10 +26,9 @@ const PostCard = ({ postId }: PostCardProps) => {
 
   return (
     <Paper
-      shadow="sm"
+      shadow="xs"
       radius="md"
-      p="md"
-      mb="md"
+      p="xs"
       bg={surfaceBg}
       c={surfaceText}
     >
@@ -44,7 +36,7 @@ const PostCard = ({ postId }: PostCardProps) => {
         href={staticPostUrl(post.slug)}
         style={{ textDecoration: 'none', color: 'inherit' }}
       >
-        <Group gap="xs">
+        <Group gap="sm">
           <Text size="lg" fw={300} c="teal.5">
             {post.title}
           </Text>
