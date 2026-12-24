@@ -5,6 +5,7 @@ import {
   Card,
   Container,
   Group,
+  Select,
   Stack,
   Text,
   Title,
@@ -17,9 +18,10 @@ import {
 } from "@tabler/icons-react";
 
 import { PostList } from "./post-list";
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useColorMap } from "../../theme/colorMap";
 import { ROUTES } from "../../resources/routes-constants";
+import type { PostSort } from "../../types";
 
 interface MyPostsPageProps {
   postIds: number[];
@@ -42,6 +44,16 @@ export function MyPostsPage({
 }: MyPostsPageProps) {
   const { buttonColors, surfaceBg, surfaceText } = useColorMap();
   const navigate = useNavigate();
+
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const sortParam = searchParams.get("sort");
+
+  const postSort: PostSort =
+    sortParam === "updated" || sortParam === "oldest"
+      ? sortParam
+      : "newest";
+
   //
   return (
     <Container size="xl" p="xs">
@@ -63,34 +75,76 @@ export function MyPostsPage({
               </Stack>
 
             </div>
+
             <Stack align="flex-end" gap="xs">
               <Button
                 variant="subtle"
                 color={buttonColors.secondary}
                 leftSection={<IconArrowLeft size={16} />}
                 onClick={() =>
-                  navigate(`${ROUTES.LIVEPOSTS_ROUTE}`)
+                  navigate({ pathname: `${ROUTES.LIVEPOSTS_ROUTE}`, search: location.search, })
                 }
               >
                 Live Posts
               </Button>
-              <Button
-                leftSection={
-                  <IconPlus size={18} />
-                }
-                color={buttonColors.secondary}
-                variant='outline'
-                onClick={onAddPost}
-              >
-                Add Post
-              </Button>
 
+              <Group justify="space-between" align="center" mb="md" wrap="wrap">
+                <Group gap="xs" align="center">
+                  <Text size="sm" fw={500}>
+                    Sort posts:
+                  </Text>
+
+                  <Select
+                    size="sm"
+                    w={180}
+                    value={postSort}
+                    checkIconPosition="right"
+                    withAlignedLabels
+                    onChange={(value) => {
+                      if (!value) return;
+
+                      setSearchParams(
+                        (prev) => {
+                          const next = new URLSearchParams(prev);
+
+                          if (value === "newest") {
+                            next.delete("sort");
+                          } else {
+                            next.set("sort", value);
+                          }
+
+                          return next;
+                        },
+                        { replace: true }
+                      );
+                    }}
+                    data={[
+                      { value: "newest", label: "Newest created" },
+                      { value: "updated", label: "Recently updated" },
+                      { value: "oldest", label: "Oldest created" },
+                    ]}
+                    aria-label="Sort posts"
+                  />
+                  <Button
+                    leftSection={
+                      <IconPlus size={18} />
+                    }
+                    color={buttonColors.secondary}
+                    variant='outline'
+                    onClick={onAddPost}
+                  >
+                    Add Post
+                  </Button>
+
+                </Group>
+
+              </Group>
             </Stack>
-
           </Group>
 
           <PostList
             postIds={postIds}
+            postSort={postSort}
             selectedPostId={selectedPostId}
             onPostSelect={(postId) => onPostSelect?.(postId)}
           />

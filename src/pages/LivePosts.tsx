@@ -58,7 +58,7 @@ const LivePosts: React.FC = () => {
 
   const toMyPostsPage = () => {
     dispatch(refetchAuthor());
-    navigate(`${ROUTES.LIVEPOSTS_ROUTE}/myposts`);
+    navigate({ pathname: `${ROUTES.LIVEPOSTS_ROUTE}/myposts`, search: location.search });
   };
 
   if (isFetching) {
@@ -101,6 +101,8 @@ const LivePosts: React.FC = () => {
                 size="sm"
                 w={180}
                 value={postSort}
+                checkIconPosition="right"
+                withAlignedLabels
                 onChange={(value) => {
                   if (!value) return;
 

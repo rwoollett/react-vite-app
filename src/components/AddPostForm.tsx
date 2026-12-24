@@ -50,7 +50,7 @@ const AddPostForm: React.FC<{ email: string }> = ({ email }) => {
   }, [authUser]);
 
   if (postUserByAuthIdStatus === 'failed') {
-    navigate(ROUTES.LIVEPOSTS_ROUTE);
+    navigate({pathname: ROUTES.LIVEPOSTS_ROUTE, search: location.search});
   }
 
   // Skeleton loader
@@ -76,7 +76,7 @@ const AddPostForm: React.FC<{ email: string }> = ({ email }) => {
           addNewPost({ title, content, wsId: gatewayWsId })
         );
         unwrapResult(resultAction);
-        navigate(ROUTES.LIVEPOSTS_ROUTE);
+        navigate({pathname: ROUTES.LIVEPOSTS_ROUTE, search: location.search});
       } catch (err) {
         console.error('Failed to save the post: ', err);
       }

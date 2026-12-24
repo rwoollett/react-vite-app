@@ -39,11 +39,10 @@ export function MyPostsRoutePage({ email }: { email: string }) {
             selectedPostId={selectedPostId}
             onPostSelect={(postId) => {
                 setSelectedPostId(postId);
-                navigate(
-                    `${ROUTES.LIVEPOSTS_ROUTE}/edit/${postId}`
-                )
+                navigate({ pathname: `${ROUTES.LIVEPOSTS_ROUTE}/edit/${postId}`, search: location.search });
+
             }}
-            onAddPost={() => navigate("../create")}
+            onAddPost={() => navigate({ pathname: "../create", search: location.search })}
         />
     );
 }
