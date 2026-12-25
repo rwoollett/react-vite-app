@@ -4,7 +4,7 @@ import type { PostSort } from "../types";
 import { useAppDispatch, useAppSelector } from "../store/reducers/store";
 import { setPostSort } from "../store/actions/data";
 
-type PostListType = "publicPosts" | "myPosts";
+export type PostListType = "publicPosts" | "myPosts";
 
 function isPostSort(value: string | null): value is PostSort {
     return (

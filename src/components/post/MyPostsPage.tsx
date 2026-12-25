@@ -5,7 +5,6 @@ import {
   Card,
   Container,
   Group,
-  Select,
   Stack,
   Text,
   Title,
@@ -22,6 +21,7 @@ import { useNavigate } from 'react-router-dom'
 import { useColorMap } from "../../theme/colorMap";
 import { ROUTES } from "../../resources/routes-constants";
 import { usePostSort } from "../../hooks/use-post-sort";
+import { PostSortSelect } from "./post-sort-select";
 
 interface MyPostsPageProps {
   postIds: number[];
@@ -45,7 +45,7 @@ export function MyPostsPage({
 
   const { buttonColors, surfaceBg, surfaceText } = useColorMap();
   const navigate = useNavigate();
-  const { postSort, changeSort } = usePostSort("myPosts");
+  const { postSort } = usePostSort("myPosts");
 
   return (
     <Container size="xl" p="xs">
@@ -82,27 +82,9 @@ export function MyPostsPage({
 
               <Group justify="space-between" align="center" mb="md" wrap="wrap">
                 <Group gap="xs" align="center">
-                  <Text size="sm" fw={500}>
-                    Sort posts:
-                  </Text>
 
-                  <Select
-                    size="sm"
-                    w={180}
-                    value={postSort}
-                    checkIconPosition="right"
-                    withAlignedLabels
-                    onChange={(value) => {
-                      if (!value) return;
-                      changeSort(value);
-                    }}
-                    data={[
-                      { value: "newest", label: "Newest created" },
-                      { value: "updated", label: "Recently updated" },
-                      { value: "oldest", label: "Oldest created" },
-                    ]}
-                    aria-label="Sort posts"
-                  />
+                  <PostSortSelect listType="myPosts" />
+
                   <Button
                     leftSection={
                       <IconPlus size={18} />
