@@ -18,10 +18,10 @@ import {
 } from "@tabler/icons-react";
 
 import { PostList } from "./post-list";
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useColorMap } from "../../theme/colorMap";
 import { ROUTES } from "../../resources/routes-constants";
-import type { PostSort } from "../../types";
+import { usePostSort } from "../../hooks/use-post-sort";
 
 interface MyPostsPageProps {
   postIds: number[];
@@ -42,19 +42,11 @@ export function MyPostsPage({
   onAddPost,
   email
 }: MyPostsPageProps) {
+
   const { buttonColors, surfaceBg, surfaceText } = useColorMap();
   const navigate = useNavigate();
+  const { postSort, changeSort } = usePostSort("myPosts");
 
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const sortParam = searchParams.get("sort");
-
-  const postSort: PostSort =
-    sortParam === "updated" || sortParam === "oldest"
-      ? sortParam
-      : "newest";
-
-  //
   return (
     <Container size="xl" p="xs">
       <Card withBorder bg={surfaceBg} c={surfaceText} p="sm">
@@ -101,22 +93,9 @@ export function MyPostsPage({
                     checkIconPosition="right"
                     withAlignedLabels
                     onChange={(value) => {
+                      console.log('selected', value);
                       if (!value) return;
-
-                      setSearchParams(
-                        (prev) => {
-                          const next = new URLSearchParams(prev);
-
-                          if (value === "newest") {
-                            next.delete("sort");
-                          } else {
-                            next.set("sort", value);
-                          }
-
-                          return next;
-                        },
-                        { replace: true }
-                      );
+                      changeSort(value);
                     }}
                     data={[
                       { value: "newest", label: "Newest created" },
