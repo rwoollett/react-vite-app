@@ -74,7 +74,7 @@ export function MyPostsPage({
                 color={buttonColors.secondary}
                 leftSection={<IconArrowLeft size={16} />}
                 onClick={() =>
-                  navigate({ pathname: `${ROUTES.LIVEPOSTS_ROUTE}`, search: location.search, })
+                  navigate(`${ROUTES.LIVEPOSTS_ROUTE}`)
                 }
               >
                 Live Posts
@@ -93,7 +93,6 @@ export function MyPostsPage({
                     checkIconPosition="right"
                     withAlignedLabels
                     onChange={(value) => {
-                      console.log('selected', value);
                       if (!value) return;
                       changeSort(value);
                     }}

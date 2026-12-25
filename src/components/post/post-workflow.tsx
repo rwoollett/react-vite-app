@@ -319,7 +319,7 @@ export function PostWorkflow({ email }: { email: string }) {
         }
         // Success saved to Livepost Svc. 
         // Can do the clear in postSlice fulfilled status set dirty = true (means new initialization for edit values)
-        navigate({ pathname: `${ROUTES.LIVEPOSTS_ROUTE}/myposts`, search: location.search });
+        navigate(`${ROUTES.LIVEPOSTS_ROUTE}/myposts`);
 
       } catch (err) {
         console.error('Failed to save the post: ', err);

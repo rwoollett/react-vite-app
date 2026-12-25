@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { LivePostPage, PostSort } from '../types';
+import type { LivePostPage } from '../types';
 import homepage from '../homepage.json';
 import { http } from '../utility/fetchData';
 import Banner from '../components/Banner';
@@ -7,12 +7,12 @@ import PostsComponent from '../components/PostsComponent';
 import { Button, Select } from '@mantine/core';
 import { useAppDispatch } from '../store/reducers/store';
 import { useNavigate } from 'react-router';
-import { useSearchParams } from "react-router-dom";
 import { ROUTES } from '../resources/routes-constants';
 import { refetchAuthor } from '../store/api/authorUsersSlice';
 import useSignedInAuthorize from '../hooks/use-signedin-authenticate';
 import { Box, Paper, Group, Text } from '@mantine/core';
 import { useColorMap } from '../theme/colorMap';
+import { usePostSort } from "../hooks/use-post-sort";
 
 const LivePosts: React.FC = () => {
   const { isLoggedIn } = useSignedInAuthorize();
@@ -24,15 +24,7 @@ const LivePosts: React.FC = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { buttonColors, surfaceBg, surfaceText } = useColorMap();
-
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const sortParam = searchParams.get("sort");
-
-  const postSort: PostSort =
-    sortParam === "updated" || sortParam === "oldest"
-      ? sortParam
-      : "newest";
+  const { postSort, changeSort } = usePostSort("publicPosts");
 
 
   // Fetch homepage content
@@ -58,7 +50,7 @@ const LivePosts: React.FC = () => {
 
   const toMyPostsPage = () => {
     dispatch(refetchAuthor());
-    navigate({ pathname: `${ROUTES.LIVEPOSTS_ROUTE}/myposts`, search: location.search });
+    navigate(`${ROUTES.LIVEPOSTS_ROUTE}/myposts`);
   };
 
   if (isFetching) {
@@ -105,21 +97,7 @@ const LivePosts: React.FC = () => {
                 withAlignedLabels
                 onChange={(value) => {
                   if (!value) return;
-
-                  setSearchParams(
-                    (prev) => {
-                      const next = new URLSearchParams(prev);
-
-                      if (value === "newest") {
-                        next.delete("sort");
-                      } else {
-                        next.set("sort", value);
-                      }
-
-                      return next;
-                    },
-                    { replace: true }
-                  );
+                  changeSort(value);
                 }}
                 data={[
                   { value: "newest", label: "Newest created" },

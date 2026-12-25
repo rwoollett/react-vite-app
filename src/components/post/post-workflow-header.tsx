@@ -62,7 +62,7 @@ export function PostWorkflowHeader({ author, status, title, overallRisk }: PostW
             color={buttonColors.secondary}
             leftSection={<IconArrowLeft size={16} />}
             onClick={() =>
-              navigate({pathname: `${ROUTES.LIVEPOSTS_ROUTE}/myposts`, search: location.search})
+              navigate(`${ROUTES.LIVEPOSTS_ROUTE}/myposts`)
             }
           >
             My Posts
