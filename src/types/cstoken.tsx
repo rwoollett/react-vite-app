@@ -89,7 +89,22 @@ export type WSCSTokenMessage =
   | { subject: "cstoken_token_Request"; payload: RequestCS }
   | { subject: "cstoken_process_Service"; payload: ProcSvc };
 
-// export type Subscription = {
+export type ConnectionFilter = "all" | "connected" | "disconnected";
+
+export type NodeSort = "port" | "connectedAt" | "lastSeenAt";
+
+export type SortDirection = "asc" | "desc";
+
+export interface NodeFilters {
+  status: ConnectionFilter;
+  sortBy: NodeSort;
+  direction: SortDirection;
+  portFrom: number;
+  portTo: number;
+}
+
+
+  // export type Subscription = {
 //   __typename?: 'Subscription';
 //   acquireCS_Created?: Maybe<AcquireCs>;
 //   clientCS_Connected?: Maybe<ConnectedClient>;

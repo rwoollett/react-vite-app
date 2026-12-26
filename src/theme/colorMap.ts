@@ -102,7 +102,12 @@ export function useColorMap() {
       ? 'rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.55)'
       : 'rgba(12, 200, 198, 0.45), rgba(212, 204, 198, 0.45)',
 
-    // Generic surfaces
+    // NetProc Nodes dashboard grid backgroud 
+    networkGridBackground: isDark
+    ? "linear-gradient(135deg, #172B46 0%, #162638 50%, #101820 100%)"
+    : "linear-gradient(135deg, #F0F7FF 0%, #E7F0F8 50%, #F8FAFC 100%)",
+
+      // Generic surfaces
     surfaceBg: isDark ? theme.colors.dark[5] : theme.white,
     surfaceText: isDark ? theme.white : theme.black,
 

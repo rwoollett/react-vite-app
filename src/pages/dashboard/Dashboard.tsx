@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Paper, Text, Accordion, Group, NumberInput, Button } from "@mantine/core";
 import { useColorMap } from "../../theme/colorMap";
-import type { ClientCS, ActionByIp } from "../../types";
+import type { ClientCS, ActionByIp, NodeFilters } from "../../types";
 import ClientToken from "./ClientToken";
 import NetworkList from "./NetworkList";
+import NodeFilter from "./NodeFilter";
 import { IconActivity, IconServer } from "@tabler/icons-react";
 
 const Dashboard: React.FC = () => {
@@ -26,10 +27,74 @@ const Dashboard: React.FC = () => {
   const [data, setData] = useState<{ getClients: ClientCS[] } | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const defaultFilters: NodeFilters = {
+    status: "all",
+    sortBy: "port",
+    direction: "asc",
+    portFrom: 7000,
+    portTo: 7250,
+  };
+
+  const [filters, setFilters] = useState<NodeFilters>(defaultFilters);
+
   const clientsByIp = data?.getClients.reduce((prev: ActionByIp, client) => {
     prev[client.ip] = { client, actions: [] };
     return prev;
   }, {}) ?? {};
+
+  const filteredClients = useMemo(() => {
+    if (!data?.getClients)
+      return []
+
+    const result = data?.getClients.filter((client) => {
+      const port = Number(client.ip);
+
+      if (!Number.isInteger(port)) return false;
+
+      if (port < filters.portFrom || port > filters.portTo) {
+        return false;
+      }
+
+      if (filters.status === "connected" && !client.connected) {
+        return false;
+      }
+
+      if (filters.status === "disconnected" && client.connected) {
+        return false;
+      }
+
+      return true;
+    });
+
+    const timestamp = (value?: string | null) =>
+      value ? new Date(value).getTime() || 0 : 0;
+
+    result.sort((a, b) => {
+      let comparison = 0;
+
+      switch (filters.sortBy) {
+        case "port":
+          comparison = Number(a.ip) - Number(b.ip);
+          break;
+
+        case "connectedAt":
+          comparison =
+            timestamp(a.connectedAt) - timestamp(b.connectedAt);
+          break;
+
+        case "lastSeenAt":
+          comparison =
+            timestamp(a.lastSeenAt) - timestamp(b.lastSeenAt);
+          break;
+      }
+
+      return filters.direction === "asc"
+        ? comparison
+        : -comparison;
+    });
+
+    return result;
+  }, [data?.getClients, filters]);
 
   useEffect(() => {
     setLoading(true);
@@ -74,7 +139,7 @@ const Dashboard: React.FC = () => {
     );
   } else if (data) {
     networkContent = (
-      <NetworkList clientList={data.getClients} />
+      <NetworkList clientList={filteredClients} />
     );
 
     clientContent = (
@@ -107,7 +172,7 @@ const Dashboard: React.FC = () => {
             <Button size="xs" onClick={applyRange}>
               Refresh
             </Button>
-
+            <NodeFilter filters={filters} onChange={setFilters} onReset={() => setFilters(defaultFilters)}/>
           </Group>
         </Group>
       </Paper>

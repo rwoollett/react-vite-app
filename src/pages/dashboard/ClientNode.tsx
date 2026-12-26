@@ -109,7 +109,7 @@ const ClientNode: React.FC<ClientNodeProps> = ({ client }) => {
   }, [newActions, dispatch, lastSeq, client]);
 
   return (
-    <Paper shadow="sm" radius="md" p="md" bg={surfaceBg} c={surfaceText}>
+    <Paper shadow="sm" radius="md" p="sm" bg={surfaceBg} c={surfaceText}>
       {/* Header */}
       <Group justify="space-between" mb="xs">
         <Text fw={600}>{client.name}</Text>
